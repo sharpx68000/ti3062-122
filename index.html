@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TI3062-12 | Sistema de Gestión, Planificación e Informe Técnico</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { background:#020617; border-bottom:1px solid var(--border); padding:1rem 1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem; }
+    header h1 { margin:0; font-size:1.15rem; color:var(--accent); }
+    header small { color:var(--muted); display:block; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:.5rem; }
+    button, .btn { background:#1e293b; color:var(--text); border:1px solid var(--border); padding:.5rem .85rem; border-radius:6px; cursor:pointer; font-size:.85rem; font-weight:600; }
+    button:hover { border-color:var(--accent); }
+    .btn-primary { background:#0284c7; border-color:#0284c7; color:#fff; }
+    .btn-primary:hover { background:#0369a1; }
+    .btn-success { background:#15803d; border-color:#15803d; color:#fff; }
+    nav { display:flex; flex-wrap:wrap; gap:.35rem; padding:.75rem 1.5rem; background:#111827; border-bottom:1px solid var(--border); }
+    nav button.active { background:var(--accent); color:#020617; border-color:var(--accent); }
+    main { max-width:1280px; margin:1.5rem auto; padding:0 1.5rem 3rem; }
+    .tab { display:none; }
+    .tab.active { display:block; }
+    .grid-kpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1rem; }
+    .kpi span { display:block; font-size:.8rem; color:var(--muted); }
+    .kpi strong { font-size:1.6rem; color:var(--accent); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1.25rem; margin-bottom:1.25rem; }
+    .card h2, .card h3 { margin-top:0; color:var(--accent); font-size:1.05rem; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.75rem; margin-bottom:.75rem; }
+    label { display:block; font-size:.78rem; color:var(--muted); margin-bottom:.2rem; }
+    input, select, textarea { width:100%; background:#0f172a; color:var(--text); border:1px solid var(--border); border-radius:5px; padding:.45rem .6rem; font-size:.88rem; }
+    textarea { min-height:68px; resize:vertical; }
+    table { width:100%; border-collapse:collapse; font-size:.85rem; margin-top:.5rem; }
+    th, td { border:1px solid var(--border); padding:.55rem; text-align:left; vertical-align:top; }
+    th { background:#0f172a; color:var(--accent); }
+    .badge { padding:.15rem .45rem; border-radius:4px; font-size:.75rem; font-weight:700; display:inline-block; }
+    .b-ok { background:#14532d; color:#86efac; }
+    .b-warn { background:#78350f; color:#fde68a; }
+    .b-err { background:#7f1d1d; color:#fca5a5; }
+    .thumb { max-width:140px; max-height:90px; border:1px solid var(--border); border-radius:4px; margin-top:.35rem; display:block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>TI3062-12 · Gestión de Proyecto Seguro en AWS y Gobierno TI</h1>
+      <small id="headerSub">Cargando proyecto...</small>
+    </div>
+    <div class="toolbar">
+      <button onclick="exportJSON()">Exportar JSON</button>
+      <label class="btn" style="margin:0;">Importar JSON <input type="file" accept=".json" onchange="importJSON(event)" hidden /></label>
+      <button onclick="resetFromRepo()">Restaurar JSON Base</button>
+      <button class="btn-success" onclick="generarPDF()">Generar PDF Técnico (Dinámico)</button>
+    </div>
+  </header>
+
+  <nav id="navTabs">
+    <button class="active" data-tab="resumen">1. Resumen y Portada</button>
+    <button data-tab="planificacion">2. Planificación</button>
+    <button data-tab="problematica">3. Problemática y Req.</button>
+    <button data-tab="cloud">4. Multicloud</button>
+    <button data-tab="nist">5. Controles NIST</button>
+    <button data-tab="implementacion">6. Implementación</button>
+    <button data-tab="validacion">7. Validación (P1-P8)</button>
+    <button data-tab="cierre">8. CIA, Riesgos y Gob. TI</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: RESUMEN Y PORTADA -->
+    <section id="tab-resumen" class="tab active">
+      <div class="grid-kpi" id="kpiContainer"></div>
+      <div class="card">
+        <h2>Datos de Portada del Documento Técnico (Sección 0 del PDF)</h2>
+        <div class="form-grid">
+          <div><label>Nombre Estudiante</label><input id="meta-estudiante" onchange="updateMeta('estudiante', this.value)"></div>
+          <div><label>Número de Lista (NN)</label><input id="meta-numeroLista" onchange="updateMeta('numeroLista', this.value)"></div>
+          <div><label>Asignatura</label><input id="meta-asignatura" onchange="updateMeta('asignatura', this.value)"></div>
+          <div><label>Sede</label><input id="meta-sede" onchange="updateMeta('sede', this.value)"></div>
+          <div><label>Docente</label><input id="meta-docente" onchange="updateMeta('docente', this.value)"></div>
+          <div><label>URL Sistema Publicado (Cloudflare)</label><input id="meta-urlSistema" onchange="updateMeta('urlSistema', this.value)"></div>
+          <div><label>URL Repositorio Público (GitHub)</label><input id="meta-urlRepo" onchange="updateMeta('urlRepo', this.value)"></div>
+          <div><label>Zona de Disponibilidad AWS</label><input id="meta-zonaDisponibilidad" onchange="updateMeta('zonaDisponibilidad', this.value)"></div>
+        </div>
+        <label>Justificación Zona de Disponibilidad</label>
+        <textarea id="meta-justificacionAz" onchange="updateMeta('justificacionAz', this.value)"></textarea>
+      </div>
+    </section>
+
+    <!-- TAB 2: PLANIFICACION -->
+    <section id="tab-planificacion" class="tab">
+      <div class="card">
+        <h2>Hitos del Proyecto (Mínimo 3)</h2>
+        <div id="hitosTable"></div>
+      </div>
+      <div class="card">
+        <h2>Planificación de Tareas por Rol (Mínimo 10)</h2>
+        <div class="form-grid">
+          <div><label>ID</label><input id="new-t-id" placeholder="T-11"></div>
+          <div><label>Hito</label><input id="new-t-hito" placeholder="H-03"></div>
+          <div><label>Tarea</label><input id="new-t-nombre" placeholder="Descripción de tarea"></div>
+          <div><label>Rol</label><select id="new-t-rol"><option value="administración">administración</option><option value="desarrollo">desarrollo</option><option value="auditoría">auditoría</option></select></div>
+          <div><label>Inicio</label><input type="date" id="new-t-inicio" value="2026-12-14"></div>
+          <div><label>Término</label><input type="date" id="new-t-termino" value="2026-12-14"></div>
+          <div><label>Dependencia</label><input id="new-t-dep" placeholder="T-10"></div>
+          <div><label>Estado</label><select id="new-t-estado"><option>Completada</option><option>En progreso</option><option>Pendiente</option></select></div>
+        </div>
+        <button class="btn-primary" onclick="addTarea()">+ Agregar Tarea</button>
+        <div id="tareasTable"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROBLEMATICA -->
+    <section id="tab-problematica" class="tab">
+      <div class="card">
+        <h2>Problemática, Dependencias y Limitaciones</h2>
+        <label>Contexto del Problema</label><textarea id="prob-contexto" onchange="updateProb('contexto', this.value)"></textarea>
+        <label>Procesos Afectados</label><textarea id="prob-procesos" onchange="updateProb('procesosAfectados', this.value)"></textarea>
+        <label>Necesidades Críticas</label><textarea id="prob-necesidades" onchange="updateProb('necesidadesCriticas', this.value)"></textarea>
+        <label>Dependencias Técnicas y Operativas</label><textarea id="prob-dependencias" onchange="updateProb('dependencias', this.value)"></textarea>
+        <label>Limitaciones (AWS Academy y Mitigación OS)</label><textarea id="prob-limitaciones" onchange="updateProb('limitaciones', this.value)"></textarea>
+        <h3>Actores e Impacto</h3>
+        <div id="actoresList"></div>
+        <h3>Características Clave (3 a 5)</h3>
+        <div id="caracteristicasList"></div>
+      </div>
+      <div class="card">
+        <h2>Requerimientos Funcionales (RF) y No Funcionales (RNF)</h2>
+        <div id="reqTables"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MULTICLOUD -->
+    <section id="tab-cloud" class="tab">
+      <div class="card">
+        <h2>Comparativa Multicloud (Costos desde Calculadoras Oficiales)</h2>
+        <div id="cloudTable"></div>
+        <label style="margin-top:1rem;">Selección Justificada contra RF/RNF y Gobierno TI</label>
+        <textarea id="cloud-seleccion" onchange="projectData.cloud.seleccionJustificada=this.value; saveLocal();"></textarea>
+      </div>
+    </section>
+
+    <!-- TAB 5: NIST -->
+    <section id="tab-nist" class="tab">
+      <div class="card">
+        <h2>Componentes con Control de Acceso</h2>
+        <div id="componentesTable"></div>
+      </div>
+      <div class="card">
+        <h2>Controles NIST SP 800-53 Rev. 5</h2>
+        <div id="nistTable"></div>
+      </div>
+      <div class="card">
+        <h2>Integración de Seguridad por Capas</h2>
+        <div id="capasTable"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: IMPLEMENTACION -->
+    <section id="tab-implementacion" class="tab">
+      <div class="card">
+        <h2>Arquitectura Desplegada en AWS (VPC-12)</h2>
+        <label>Topología y Direccionamiento</label><textarea id="imp-topologia" onchange="projectData.implementacion.topologia=this.value; saveLocal();"></textarea>
+        <label>Endurecimiento OS (Unidad 2)</label><textarea id="imp-endurecimiento" onchange="projectData.implementacion.endurecimiento=this.value; saveLocal();"></textarea>
+        <label>Disponibilidad, Respaldos LUKS y Snapshots</label><textarea id="imp-disponibilidad" onchange="projectData.implementacion.disponibilidad=this.value; saveLocal();"></textarea>
+      </div>
+      <div class="card">
+        <h2>Bitácora de Implementación y Evidencias Técnicas</h2>
+        <div class="form-grid">
+          <div><label>ID</label><input id="ev-id" placeholder="EV-06"></div>
+          <div><label>Fecha</label><input type="date" id="ev-fecha" value="2026-12-14"></div>
+          <div><label>Responsable</label><input id="ev-resp" value="admin12"></div>
+          <div><label>Ref. Tarea/Control</label><input id="ev-ref" placeholder="T-07 / SC-28"></div>
+          <div><label>Título Evidencia</label><input id="ev-titulo" placeholder="Snapshot EBS y Restauración"></div>
+          <div><label>Captura PNG/JPG (Sin llaves/secretos)</label><input type="file" id="ev-img" accept="image/*"></div>
+        </div>
+        <label>Descripción Técnica</label><textarea id="ev-desc" placeholder="Detalle técnico de la evidencia..."></textarea>
+        <button class="btn-primary" onclick="addBitacora()">+ Registrar Evidencia en Bitácora</button>
+        <div id="bitacoraTable"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: VALIDACION -->
+    <section id="tab-validacion" class="tab">
+      <div class="card">
+        <h2>Pruebas de Validación Técnica (P1 a P8)</h2>
+        <p style="color:var(--muted);font-size:.85rem;">Puedes adjuntar la captura de pantalla de cada prueba directamente en su fila para incrustarla en el PDF.</p>
+        <div id="pruebasTable"></div>
+      </div>
+      <div class="card">
+        <h2>Hallazgos Técnicos y Contraste NIST</h2>
+        <div class="form-grid">
+          <div><label>ID</label><input id="h-id" placeholder="HLL-04"></div>
+          <div><label>Clasificación</label><select id="h-tipo"><option>falla</option><option>desviación</option><option>comportamiento esperado</option><option>riesgo</option></select></div>
+          <div><label>Req. Asociado</label><input id="h-req" placeholder="RNF-02"></div>
+          <div><label>Control NIST</label><input id="h-nist" placeholder="IA-2(1)"></div>
+        </div>
+        <label>Descripción del Hallazgo</label><input id="h-desc" placeholder="Descripción...">
+        <label>Riesgo e Impacto</label><input id="h-riesgo" placeholder="Riesgo e impacto...">
+        <label>Acción Correctiva / Mejora</label><input id="h-accion" placeholder="Acción aplicada...">
+        <button class="btn-primary" style="margin-top:.5rem;" onclick="addHallazgo()">+ Agregar Hallazgo</button>
+        <div id="hallazgosTable"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: CIERRE Y GOBIERNO TI -->
+    <section id="tab-cierre" class="tab">
+      <div class="card">
+        <h2>Análisis CIA (Confidencialidad, Integridad, Disponibilidad)</h2>
+        <div id="ciaTable"></div>
+      </div>
+      <div class="card">
+        <h2>Riesgos Residuales (Mínimo 3)</h2>
+        <div id="riesgosTable"></div>
+      </div>
+      <div class="card">
+        <h2>Coherencia con Gobierno TI</h2>
+        <div class="form-grid">
+          <div><label>Identidad</label><textarea id="gob-identidad" onchange="projectData.evaluacionFinal.gobiernoTI.identidad=this.value; saveLocal();"></textarea></div>
+          <div><label>Acceso</label><textarea id="gob-acceso" onchange="projectData.evaluacionFinal.gobiernoTI.acceso=this.value; saveLocal();"></textarea></div>
+          <div><label>Monitoreo</label><textarea id="gob-monitoreo" onchange="projectData.evaluacionFinal.gobiernoTI.monitoreo=this.value; saveLocal();"></textarea></div>
+          <div><label>Continuidad</label><textarea id="gob-continuidad" onchange="projectData.evaluacionFinal.gobiernoTI.continuidad=this.value; saveLocal();"></textarea></div>
+          <div><label>Respaldo</label><textarea id="gob-respaldo" onchange="projectData.evaluacionFinal.gobiernoTI.respaldo=this.value; saveLocal();"></textarea></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Acciones de Mejora (Mínimo 3)</h2>
+        <div id="mejorasTable"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
