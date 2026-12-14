@@ -4,7 +4,7 @@ Sistema web desarrollado para la **Evaluación 4 – Proyecto Integrador de Segu
 
 - **Autor:** Gabriel Elzo C. (12)
 - **Asignatura:** T13062 – INACAP Sede La Serena
-- **URL Publicada:** https://ti3062-12.pages.dev
+- **URL Publicada:** https://ti3062-122.eboshidori.workers.dev/
 - **Repositorio:** https://github.com/sharpx68000/ti3062-12
 
 ## Instrucciones de Uso
